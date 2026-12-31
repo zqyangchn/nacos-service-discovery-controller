@@ -10,13 +10,13 @@ const (
 )
 
 type Config struct {
-	iPAddr      string
-	scheme      string
-	port        uint64
-	username    string
-	password    string
-	contextPath string
-	namespaceId string
+	iPAddr       string
+	scheme       string
+	port         uint64
+	username     string
+	password     string
+	contextPath  string
+	namespaceIDs []string
 }
 
 func NewConfig() *Config {
@@ -54,7 +54,14 @@ func (c *Config) SetContextPath(contextPath string) *Config {
 }
 
 func (c *Config) SetNamespaceId(namespaceId string) *Config {
-	c.namespaceId = namespaceId
+	if namespaceId == "" {
+		return c.SetNamespaceIDs(nil)
+	}
+	return c.SetNamespaceIDs([]string{namespaceId})
+}
+
+func (c *Config) SetNamespaceIDs(ids []string) *Config {
+	c.namespaceIDs = ids
 	return c
 }
 

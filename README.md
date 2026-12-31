@@ -12,7 +12,7 @@ Usage:
 
 ## 容器
 ``` shell
-version=0.2.1
+version=0.2.2
 
 ## company
 docker buildx build \
@@ -53,6 +53,7 @@ lifecycle:
 ```
 
 ## nacos 服务监控
+
 ``` shell
 部署参考 helm 目录
 

@@ -24,11 +24,12 @@ var exporterCmd = &cobra.Command{
 	Use:   "exporter",
 	Short: "prometheus exporter",
 	Run: func(cmd *cobra.Command, args []string) {
-		exporterCommand()
+		exporterCommand(cmd)
 	},
 }
 
 var (
+	exporterNamespaceIDs  []string
 	ServerRunMode         string
 	ServerHttpPort        string
 	ServerReadTimeout     time.Duration
@@ -45,7 +46,8 @@ func init() {
 	exporterCmd.Flags().StringVarP(&NacosContextPath, "nacosContextPath", "", "/nacos", "nacos context path")
 	exporterCmd.Flags().StringVarP(&NacosUsername, "nacosUsername", "", "nacos", "nacos user")
 	exporterCmd.Flags().StringVarP(&NacosPassword, "nacosPassword", "", "nacos", "nacos password")
-	exporterCmd.Flags().StringVarP(&NacosNamespaceId, "nacosNamespaceId", "", "", "nacos namespace id")
+	exporterCmd.Flags().StringSliceVar(&exporterNamespaceIDs, "nacosNamespaceId", nil,
+		"Nacos namespace IDs (comma-separated or repeated, public for the default namespace, omitted for all)")
 
 	exporterCmd.Flags().StringVarP(&ServerRunMode, "serverRunMode", "", "release", "server run mode")
 	exporterCmd.Flags().StringVarP(&ServerHttpPort, "serverHttpPort", "", "8428", "server http port")
@@ -56,6 +58,18 @@ func init() {
 	rootCmd.AddCommand(exporterCmd)
 }
 
+// Read secrets after flag parsing so Cobra never prints environment values in help.
+func exporterCredentials(cmd *cobra.Command) (string, string) {
+	username, password := NacosUsername, NacosPassword
+	if value, ok := os.LookupEnv("NACOS_USERNAME"); ok && !cmd.Flags().Changed("nacosUsername") {
+		username = value
+	}
+	if value, ok := os.LookupEnv("NACOS_PASSWORD"); ok && !cmd.Flags().Changed("nacosPassword") {
+		password = value
+	}
+	return username, password
+}
+
 // @title API swagger
 // @version 1.0
 // @description message channel.
@@ -64,15 +78,16 @@ func init() {
 // @contact.name API Support
 // @contact.url http://github.com/zqyangchn
 // @contact.email zqyangchn@gmail.com
-func exporterCommand() {
+func exporterCommand(cmd *cobra.Command) {
 	// init scrapes prometheus exporter client
 	prometheus.MustRegister(scrapesexp.New())
 	logger.Info("scrapes prometheus exporter 启动 ...")
 
 	// init nacos service status prometheus exporter client
+	username, password := exporterCredentials(cmd)
 	nacosConfig := nacos.NewConfig().SetScheme(NacosScheme).SetIpAddr(
 		NacosIPAddr).SetPort(NacosPort).SetContextPath(NacosContextPath).SetUsername(
-		NacosUsername).SetPassword(NacosPassword).SetNamespaceId(NacosNamespaceId)
+		username).SetPassword(password).SetNamespaceIDs(exporterNamespaceIDs)
 	prometheus.MustRegister(nacos_service_exporter.New(nacosConfig))
 	logger.Info("nacos service discovery prometheus exporter 启动 ...")
 

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/google/go-querystring/query"
 	"github.com/pkg/errors"
@@ -76,5 +77,37 @@ func (n *Nacos) GetNamespaces(getNamespacesParam GetNamespacesParam) ([]Namespac
 		return nil, err
 	}
 
-	return namespacesResponse.Data, nil
+	return selectNamespaces(namespacesResponse.Data, n.config.namespaceIDs)
+}
+
+func selectNamespaces(all []Namespace, ids []string) ([]Namespace, error) {
+	if len(ids) == 0 {
+		return all, nil
+	}
+
+	byID := make(map[string]Namespace, len(all))
+	for _, ns := range all {
+		id := ns.Namespace
+		if id == "" {
+			// Nacos 1.x/2.x can represent the public namespace with an empty ID.
+			id = "public"
+		}
+		byID[id] = ns
+	}
+
+	selected := make([]Namespace, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if seen[id] {
+			continue
+		}
+		ns, ok := byID[id]
+		if !ok {
+			return nil, errors.Errorf("Nacos namespace ID %q not found", id)
+		}
+		seen[id] = true
+		selected = append(selected, ns)
+	}
+	return selected, nil
 }

@@ -1,4 +1,4 @@
-FROM ubuntu:22.04
+FROM ubuntu:24.04
 
 LABEL maintainer="zqyangchn@gmail.com" description="nacos-service-discovery-controller"
 
@@ -10,7 +10,7 @@ RUN apt-get -qq update && \
         apt update -qqy && apt -qqy upgrade && \
         apt install -qqy --no-install-recommends tzdata && \
         apt install -qqy procps iproute2 net-tools iputils-ping telnet \
-            sudo libaio1 libfontconfig1 libxrender1 libxext6 fontconfig \
+            sudo libfontconfig1 libxrender1 libxext6 fontconfig \
             htop curl tcpdump lsof vim sysstat zip openssh-client && \
         apt autoclean && rm -rf /var/lib/apt/lists/* && fc-cache -fv
 

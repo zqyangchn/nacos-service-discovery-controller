@@ -269,7 +269,7 @@ func (c *Collector) GetServicesFlat() ([]Service, error) {
 	c.Lock()
 	defer c.Unlock()
 
-	if c.servicesFlattened == nil || len(c.servicesFlattened) == 0 {
+	if c.servicesFlattened == nil {
 		return nil, errors.New("no services flat found")
 	}
 
@@ -353,6 +353,12 @@ func (c *Collector) UpdateInstanceCount() error {
 		return err
 	}
 	servicesFlatCount := len(servicesFlat)
+	if servicesFlatCount == 0 {
+		c.Lock()
+		c.instancesCount = nil
+		c.Unlock()
+		return nil
+	}
 
 	instancesCount := make([]InstanceCount, 0, servicesFlatCount)
 
